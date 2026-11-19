@@ -234,10 +234,37 @@ mit Strg+C stoppen und START.cmd erneut starten.
 ```
 
 Die Beispiel-IDs müssen zu deiner Hardware passen. Unterstützte Schlüssel:
-`cpu_temp`, `gpu`, `gpu_temp`, `vram`. Bevorzugt werden numerische `RawValue`-Werte;
+`cpu_temp`, `gpu`, `gpu_temp`, `vram`, `cpu_fan_rpm`, `gpu_fan_rpm`. Für die
+Lüfter ausschließlich `/fan/`-Sensoren in RPM zuordnen, keine `/control/`-Prozentwerte.
+Bevorzugt werden numerische `RawValue`-Werte;
 bei älteren LHM-Versionen ohne diese Felder bitte Celsius als Temperatureinheit
 einstellen. Für nur über Datenmengen gemeldeten VRAM ohne Prozent-Sensor kann
 die automatische LHM-Erkennung fehlen.
+
+## Lüfterrotoren und CPU-Prozesse
+
+Unter **S → Lüfter und Prozesse** lassen sich CPU- und GPU-Rotor unabhängig
+einschalten. Die transparenten Rotoren reagieren auf echte RPM-Messwerte aus
+LibreHardwareMonitor, mit sanftem Beschleunigen und Abbremsen. 0 RPM führt zum
+Stillstand; ein fehlender Messwert zeigt „— RPM“ und keine erfundene Bewegung.
+Sichtbarkeit und Animationstempo sind einstellbar. „Bewegung aktiv“ gilt auch für
+die Rotoren; die Animation ist gegenüber echten Lüftern bewusst verlangsamt.
+
+Die Sensor-Auswahl erlaubt auch einen anders angeschlossenen CPU-/Radiatorlüfter.
+„Automatisch / Server-Zuordnung“ verwendet einen erkannten CPU-Fan-Anschluss
+beziehungsweise den gewählten GPU-Adapter; `sensor_overrides` in `config.json`
+hat Vorrang. Pumpen oder Gehäuselüfter werden nicht ungefragt als CPU-Lüfter
+verwendet. Die Auswahl im Setup wird im jeweiligen Browserprofil gespeichert.
+
+**CPU-Prozesse unter der Uhr** zeigt bis zu fünf aktive Prozessgruppen, alle
+zwei Sekunden neu gemessen. Gleiche ausführbare Dateinamen werden zusammengefasst.
+Die ersten drei Einträge sind klar sichtbar, Platz vier und fünf verblassen.
+Lange Namen werden gekürzt; per Maus erscheint der vollständige Name als Tooltip.
+Die Prozentwerte beziehen sich auf die gesamte CPU-Kapazität, nicht auf einen
+einzelnen Kern. Nicht zugängliche oder bereits beendete Prozesse können fehlen;
+die Liste ist deshalb keine vollständige Aufteilung der gesamten CPU-Anzeige.
+Es werden nur Namen, Prozentwerte und die Gruppenanzahl an das lokale HUD gesendet.
+Beim Ausschalten kehrt der kleinere Uhrkasten mit der größeren Wellenansicht zurück.
 
 ## Wenn etwas nicht funktioniert
 

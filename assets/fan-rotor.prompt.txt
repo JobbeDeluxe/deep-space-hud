@@ -1,0 +1,8 @@
+Asset: fan-rotor.png
+Created with the built-in image_gen tool on 2026-11-19.
+Input: user's supplied spiral rotor image; used as shape/style reference.
+Transparent PNG copied unchanged from the generated output. HUD opacity and
+center fade are presentation effects; the original alpha channel is preserved.
+
+Final prompt:
+Use case: style-transfer. Asset type: transparent PNG rotor sprite for a science-fiction PC telemetry dashboard, to rotate behind CPU/GPU numerals at approximately 170 pixels diameter. Input image is the user's reference and edit target: preserve its elegant five-bladed sweeping spiral silhouette, curved overlapping translucent vanes and perfectly round frontal shape. Remove the entire blue background and every floating dot. Recreate only the circular rotor with refined frosted cyan/teal glass shading and delicate restrained pale cyan highlights, suited to a nearly black navy HUD. Five broad swept-back curved blades curling naturally into the center, smooth continuous turbine flow like the reference, NOT a flower with separate round petals, NOT a gear, NOT sharp mechanical fins. Orthographic straight-on view, no perspective tilt. Exact rotational center at the center of a square 1024x1024 canvas; whole rotor occupies about 90% of the canvas with even clear transparent margins on every side. No text, no numbers, no hub logo, no outer housing, no ring decorations, no particles, no cast shadow, no backdrop or baked checkerboard. Keep center detail subtle so overlaid text stays readable. Genuine alpha transparency around and between the blades; translucent glass material. Deliver one polished isolated rotor asset, not a dashboard or mockup.

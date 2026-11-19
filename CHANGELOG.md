@@ -1,5 +1,22 @@
 # Änderungen
 
+## Noch nicht veröffentlicht
+
+- Transparente Cyan-Rotoren hinter CPU/GPU mit echten RPM-Werten, sanfter
+  Geschwindigkeitsanpassung und Sensor-Auswahl. Ohne Messwert keine erfundene Bewegung.
+- CPU- und GPU-Rotoren separat schaltbar; Sichtbarkeit und Animationstempo einstellbar.
+- Deutlich schnellere Rotorbewegung bei höheren RPM, sanfter Geschwindigkeitsverlauf
+  und erweiterter Temporegler von 0,5× bis 4×.
+- Fünf CPU-Prozessgruppen unter der Uhr, erste drei klar lesbar, weitere nach unten
+  verblassend. Abschaltbar; dann kehrt der kompakte Uhrkasten zurück.
+- Mittlerer Rahmen reicht bis unter die Welle; isolierte Prozessmessung alle zwei
+  Sekunden mit geringer Zusatzlast. Gleichnamige Prozesse werden zusammengefasst.
+- CPU-Welle in ihrer ursprünglichen 36-px-Darstellung hinter den unteren Prozesseinträgen;
+  die ersten drei bleiben frei lesbar, ab Rang vier wird deutlich ausgeblendet.
+- Originale Wellenberechnung unverändert aus GitHub v1.3.1 übernommen;
+  CPU-RESPONSE-Beschriftung und Laststatus bleiben erhalten.
+  Uhr etwas kleiner und Rahmen nach oben erweitert für mehr Platz.
+
 ## v1.3.1 · 14.11.2026 · Hotfix
 
 - Mehrfachstarts und Serverneustarts verwenden das bereits vorhandene HUD-Fenster,

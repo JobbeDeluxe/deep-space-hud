@@ -163,3 +163,27 @@ Hotfix v1.3.1 — 14.11.2026, Windows / Chrome / Python unittest
   bestehende Warnfarben-, Animations- und Einstellungstests bestanden.
 - Windows-ZIP mit allen Quelldateien einschließlich instance.py und neuen Tests
   abgeglichen; Archivintegrität und SHA-256 geprüft.
+
+Lüfter und Prozessübersicht — 19.11.2026, noch nicht veröffentlicht
+- 17 bestehende und 7 neue Python-Tests bestanden: Lüfter-RPM, echter Nullwert,
+  fehlende Sensoren, GPU-Auswahl, CPU-Zuordnung, Cacheablauf und Snapshot-Kopien;
+  Prozessgruppen, Gesamtsystem-Prozentwerte, PID-Wiederverwendung, Prozessende,
+  native Windows-Abfrage und isolierter Messtakt bei blockierter Prozessabfrage.
+- Windows-Prozessabfrage auf dem Entwicklungsrechner: etwa 17–28 ms pro Durchlauf.
+  Nur lesbarer Zugriff; nicht zugängliche Prozesse werden übersprungen.
+- Browser: unabhängige Rotorgeschwindigkeit, Abbremsen auf null, Stillstand bei
+  fehlenden Werten und Bewegung aus, Sensorwahl und dauerhaft gespeicherte Schalter.
+- Prozessnamen als Text statt HTML; Top-5-Anzeige, lesbare erste drei Zeilen,
+  Verlaufsmaske und Rahmenabschluss unter der Welle bei 1024×600 geprüft.
+- Bestehende Warnfarben-, Ring-, Netzwerk-, Einheiten- und Skalentests bestanden.
+- Hintergrundtest mit 8,5 Sekunden eingefrorenem Tab: vier Verläufe vollständig
+  wiederhergestellt, Live-/Demo-Trennung und Wiederverbindung weiterhin korrekt.
+- Generierten transparenten Rotor eingebaut; neue Ansicht mit ausschließlich
+  simulierten Werten visuell geprüft. Kein neuer ZIP-/Release-Build erstellt.
+- Nach Rückmeldung: originale response()-Funktion unverändert aus GitHub-Tag
+  v1.3.1 übernommen; Phasen-/Glättungsblock und Canvas ebenfalls abgeglichen.
+  Wellenfläche weiterhin 36 px hoch, keine eigene neue Höhenkurve.
+  CPU RESPONSE / Laststatus wieder sichtbar; Uhr auf 36 px verkleinert, mittlerer
+  Rahmen oben auf y=108 erweitert. Rang 1–3 bleiben ungedimmt und frei lesbar.
+- Lüftertempo deutlich erhöht: bei 2.400 RPM etwa 654 Grad/s auf 1×,
+  831 Grad/s auf 2× und 892 Grad/s auf 4×. Null-/Fehlwerte und Pause geprüft.

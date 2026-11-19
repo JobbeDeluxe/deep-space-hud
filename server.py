@@ -23,7 +23,8 @@ from window_control import WindowController
 from instance import ServiceLease, show_existing_hud
 
 ROOT = Path(__file__).resolve().parent
-KEYS = ('cpu', 'ram', 'disk', 'volume', 'cpu_temp', 'gpu', 'gpu_temp', 'vram', 'up', 'down')
+KEYS = ('cpu', 'ram', 'disk', 'volume', 'cpu_temp', 'gpu', 'gpu_temp', 'vram', 'up', 'down',
+        'cpu_fan_rpm', 'gpu_fan_rpm')
 
 
 def number(value):
@@ -67,16 +68,73 @@ def parse_lhm(tree, gpu_index=0, overrides=None):
         values[key], paths[key] = val, sid
     find('cpu_temp', lambda s, n: s.startswith(('/intelcpu/', '/amdcpu/')) and '/temperature/' in s,
          ['cpu package', 'core (tctl/tdie)', 'core (tdie)', 'cores average', 'core average', 'cpu core'])
+    # Do not guess that a pump or case fan is the CPU cooler. Users can select
+    # any measured RPM sensor in the HUD; control percentages are not RPM.
+    find('cpu_fan_rpm', lambda s, n: '/fan/' in s and not s.startswith('/gpu-')
+         and (n in ('cpu fan', 'cpu fan #1', 'cpu fan 1', 'cpu_fan', 'cpu_fan1')
+              or s.startswith(('/intelcpu/', '/amdcpu/'))), ['cpu fan'])
     if gpu_root:
         find('gpu', lambda s, n: s.startswith(gpu_root + '/') and '/load/' in s and n in ('gpu core', 'gpu d3d 3d'), ['gpu core'])
         find('gpu_temp', lambda s, n: s.startswith(gpu_root + '/') and '/temperature/' in s, ['gpu core'])
         find('vram', lambda s, n: s.startswith(gpu_root + '/') and '/load/' in s and n == 'gpu memory', ['gpu memory'])
+        find('gpu_fan_rpm', lambda s, n: s.startswith(gpu_root + '/') and '/fan/' in s, ['gpu fan'])
     for key, sensor_id in (overrides or {}).items():
-        if key not in ('cpu_temp', 'gpu', 'gpu_temp', 'vram'):
+        if key not in ('cpu_temp', 'gpu', 'gpu_temp', 'vram', 'cpu_fan_rpm', 'gpu_fan_rpm'):
             continue
         match = next((v for s, _, v in sensors if s == str(sensor_id).lower()), None)
         values[key], paths[key] = match, sensor_id
+    for key in ('cpu_fan_rpm', 'gpu_fan_rpm'):
+        if values.get(key) is not None and (values[key] < 0 or '/fan/' not in str(paths[key]).lower()):
+            values[key] = None
+    values['fan_sensors'] = [{'id': sid, 'name': name, 'rpm': val if val is not None and val >= 0 else None}
+                             for sid, name, val in sensors if '/fan/' in sid]
     return values, paths
+
+
+class ProcessSampler:
+    """CPU-time deltas on total system capacity; expose names, never arguments."""
+    def __init__(self, cpu_count=None):
+        self.cpu_count = cpu_count or psutil.cpu_count() or 1
+        self.previous = {}
+        self.ready = False
+        self.windows = None
+        if sys.platform == 'win32':
+            from process_metrics import WindowsProcessReader
+            self.windows = WindowsProcessReader()
+
+    def sample(self):
+        if self.windows:
+            # psutil's denied-process fallbacks repeatedly enumerate the entire
+            # Windows process table. Use limited read-only handles and skip denied
+            # processes so this display does not itself cause substantial CPU load.
+            return self.calculate(self.windows.snapshot(), time.monotonic())
+        rows = []
+        for process in psutil.process_iter(['pid', 'name', 'create_time', 'cpu_times'], ad_value=None):
+            info = process.info
+            times = info.get('cpu_times')
+            if info['pid'] == 0 or not info.get('name') or info.get('create_time') is None or times is None:
+                continue
+            rows.append((info['pid'], info['create_time'], info['name'], times.user + times.system))
+        return self.calculate(rows, time.monotonic())
+
+    def calculate(self, rows, now):
+        current, groups = {}, {}
+        for pid, created, name, cpu_seconds in rows:
+            key = (pid, created)  # PID reuse must not inherit another process's CPU time.
+            current[key] = (cpu_seconds, now)
+            old = self.previous.get(key)
+            if old is None or now <= old[1] or cpu_seconds < old[0]:
+                continue
+            usage = min(100., (cpu_seconds - old[0]) / (now - old[1]) / self.cpu_count * 100)
+            group = groups.setdefault(name.casefold(), {'name': name[:128], 'cpu': 0., 'count': 0})
+            group['cpu'] += usage
+            group['count'] += 1
+        self.previous = current
+        if not self.ready:
+            self.ready = True
+            return None  # The first sample is a baseline, not a measured zero.
+        result = [{**g, 'cpu': round(min(100., g['cpu']), 1)} for g in groups.values() if g['cpu'] >= .05]
+        return sorted(result, key=lambda g: (-g['cpu'], g['name'].casefold()))[:5]
 
 
 class Telemetry:
@@ -88,16 +146,22 @@ class Telemetry:
         self.stop = threading.Event()
         self.hardware = ({}, {}, 0)
         self.audio = ({}, 0)
+        self.processes = (None, 0)
         self.history = deque(maxlen=65)
 
     def start(self):
         threading.Thread(target=self._hardware_loop, daemon=True).start()
         threading.Thread(target=self._audio_loop, daemon=True).start()
+        threading.Thread(target=self._process_loop, daemon=True).start()
         threading.Thread(target=self._system_loop, daemon=True).start()
 
     def snapshot(self):
         with self.lock:
             result = dict(self.data)
+            result['fan_sensors'] = []
+            processes, process_updated = self.processes
+            result['top_processes'] = ([dict(row) for row in processes]
+                                      if processes is not None and time.monotonic() - process_updated < 8 else None)
             audio, audio_updated = self.audio
             if time.monotonic() - audio_updated < 8:
                 result.update(audio)
@@ -105,9 +169,21 @@ class Telemetry:
             if time.time() - updated < 8:
                 result.update(advanced)
                 result['sources'] = dict(sources)
+                result['fan_sensors'] = [dict(row) for row in advanced.get('fan_sensors', [])]
             cutoff = time.time() - 60
             result['history'] = [dict(row) for row in self.history if row['timestamp'] >= cutoff]
             return result
+
+    def _process_loop(self):
+        sampler = ProcessSampler()
+        while not self.stop.is_set():
+            try:
+                rows = sampler.sample()
+            except (OSError, psutil.Error):
+                rows = None
+            with self.lock:
+                self.processes = (rows, time.monotonic())
+            self.stop.wait(2)
 
     def _publish_system(self, row):
         # Collect history independently of browser visibility and animation frames.
@@ -265,6 +341,7 @@ def main():
     port = args.port or int(config['port'])
     telemetry = Telemetry(config)
     html = (ROOT / 'Deep-Space-HUD.html').read_bytes()
+    rotor = (ROOT / 'assets/fan-rotor.png').read_bytes()
     browser = find_browser() if args.app_window else None
     window = WindowController(ROOT / 'window-settings.json',
                               Path.home() / '.deep-space-hud' / (browser.stem if browser else 'chrome'),
@@ -357,6 +434,8 @@ def main():
                 body, mime = json.dumps(telemetry.snapshot(), allow_nan=False).encode(), 'application/json'
             elif path in ('/', '/Deep-Space-HUD.html'):
                 body, mime = html, 'text/html; charset=utf-8'
+            elif path == '/assets/fan-rotor.png':
+                body, mime = rotor, 'image/png'
             elif path == '/favicon.ico':
                 self.send_response(204)
                 self.end_headers()
@@ -369,7 +448,7 @@ def main():
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
-            self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'")
+            self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(body)
 
