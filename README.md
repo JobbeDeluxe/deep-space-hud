@@ -14,10 +14,11 @@ and a browser-based HUD.**
 · [Alle Releases](https://github.com/JobbeDeluxe/deep-space-hud/releases)
 · [Vollständige Anleitung](LIESMICH.md)
 
-![Deep Space HUD – animierte Vorschau mit simulierten Demowerten](assets/deep-space-demo-v1.4.0.gif)
+![Deep Space HUD – animierte Vorschau mit simulierten Demowerten](assets/deep-space-demo-v1.4.0-load-ramp.gif)
 
-*Die Demo zeigt wechselnde CPU-Last, Lüfterdrehzahlen und die aktivsten
-CPU-Prozessgruppen. Alle angezeigten Werte und Prozesse sind simuliert.*
+*28-Sekunden-Demo: Die CPU-Last steigt langsam an, bleibt fünf Sekunden bei
+74 % im orangefarbenen Bereich und erreicht kurz 95 % im roten Bereich.
+Danach fällt sie langsam ab. Alle angezeigten Werte und Prozesse sind simuliert.*
 [Statische Vorschau](VORSCHAU-DEMO.png) · [Deutsche Anleitung](LIESMICH.md)
 
 ## Neu in v1.4.0
