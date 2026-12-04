@@ -1,4 +1,4 @@
-# Deep Space HUD · Cyan Flow · v1.3.1
+# Deep Space HUD · Cyan Flow · v1.4.0
 
 Animiertes PC-Statuspanel für ein **1024 × 600 HDMI-Display** unter Windows 10/11.
 CPU, GPU, RAM, Laufwerksbelegung, Lautstärke, Temperaturen und Netzwerkwerte in
@@ -14,24 +14,28 @@ and a browser-based HUD.**
 · [Alle Releases](https://github.com/JobbeDeluxe/deep-space-hud/releases)
 · [Vollständige Anleitung](LIESMICH.md)
 
-![Deep Space HUD – animierte Vorschau mit simulierten Demowerten](assets/deep-space-demo-v1.3.0.gif)
+![Deep Space HUD – animierte Vorschau mit simulierten Demowerten](assets/deep-space-demo-v1.4.0.gif)
 
-*24-Sekunden-Demo: niedrige Last, längere orange Phase bei 74 %, hohe Last
-und zurück. Sternenflug, Warnfarben und beschriftete Verlaufskurven.
-Alle Messwerte im GIF sind simuliert.*
+*Die Demo zeigt wechselnde CPU-Last, Lüfterdrehzahlen und die aktivsten
+CPU-Prozessgruppen. Alle angezeigten Werte und Prozesse sind simuliert.*
 [Statische Vorschau](VORSCHAU-DEMO.png) · [Deutsche Anleitung](LIESMICH.md)
 
-## Hotfix v1.3.1: Start ohne doppelte Fenster
+## Neu in v1.4.0
 
-Erneutes oder gleichzeitiges Starten verwendet das vorhandene HUD-Fenster.
-Auch nach einem Serverausfall wird ein noch offenes Fenster wieder verbunden.
-Während des Verbindungsaufbaus erscheint „VERBINDE“ statt der irreführenden
-Aufforderung, zusätzlich START.cmd zu starten.
+- **Bildschirmzuordnung:** Das HUD speichert die Gerätekennung des Monitors und
+  kehrt nach dem Aufwachen auf das gewählte Display zurück, sobald es verfügbar ist.
+- **Lüfterrotoren:** CPU- und GPU-Rotor reagieren auf RPM-Werte aus
+  LibreHardwareMonitor. In **S → Lüfter und Prozesse** lassen sich Sensor,
+  Sichtbarkeit und Animationstempo einstellen.
+- **CPU-Prozesse:** Unter der Uhr erscheinen bis zu fünf Prozessgruppen.
+  Gleichnamige Prozesse werden zusammengefasst. Die Werte beziehen sich auf die
+  gesamte CPU-Kapazität.
 
-**Update:** HUD beenden, das neue Windows-Paket in den vorhandenen HUD-Ordner
-entpacken und Dateien ersetzen. Danach **START-OHNE-KONSOLE.vbs** starten.
-Die gespeicherten Fenster- und Browser-Einstellungen bleiben erhalten.
-Die Vorschau oben zeigt das weiterhin aktuelle Layout aus v1.3.0.
+**Update:** HUD beenden, das Windows-Paket entpacken und die Programmdateien im
+vorhandenen HUD-Ordner ersetzen. Eine angepasste `config.json` beim Kopieren
+beibehalten. Danach **START-OHNE-KONSOLE.vbs** starten. Wurde der Bildschirm
+bisher über seine Anzeigenummer gespeichert, in **S → HUD-Fenster** das
+gewünschte Display einmal auswählen und **Fenster übernehmen** drücken.
 
 ## Seit v1.3.0: fester Bildschirm, Vollbild und Start ohne Konsole
 
@@ -73,9 +77,9 @@ gestartet werden. Fehlermeldungen stehen in `launch.log` beziehungsweise `hud.lo
 
 Vollbild und Vordergrundmodus sind beim ersten Start eingeschaltet. Der zunächst
 verwendete Bildschirm wird gespeichert; im Setup kann ein anderer gewählt werden.
-Die Auswahl bleibt in `window-settings.json` im HUD-Ordner erhalten. Fehlt der
-Bildschirm vorübergehend, nutzt das HUD den Hauptbildschirm und kehrt bei erneuter
-Verbindung zum gewählten Bildschirm zurück. **F/F11** wechseln Vollbild; **Esc**
+Die Gerätekennung bleibt in `window-settings.json` im HUD-Ordner erhalten.
+Fehlt der Bildschirm vorübergehend, nutzt das HUD den Hauptbildschirm und kehrt bei
+erneuter Verbindung zum gewählten Bildschirm zurück. **F/F11** wechseln Vollbild; **Esc**
 verlässt Vollbild, wenn das Setup geschlossen ist. Der Vordergrundmodus ändert
 die Fensterreihenfolge, ohne ständig den Tastaturfokus zu übernehmen.
 

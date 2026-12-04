@@ -97,7 +97,8 @@ const descriptions={cpu:'AUSLASTUNG',gpu:'AUSLASTUNG',ram:'BELEGT',disk:'BELEGT'
 const dials={};
 function fanMarkup(key){
  if(!['cpu','gpu'].includes(key))return '';
- return `<defs><radialGradient id="${key}FanMask"><stop offset="0" stop-color="white" stop-opacity=".18"/><stop offset=".4" stop-color="white" stop-opacity=".4"/><stop offset=".85" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity=".4"/></radialGradient><mask id="${key}FanFade"><rect width="220" height="220" fill="url(#${key}FanMask)"/></mask></defs><g class="fan-rotor" id="${key}FanRotor" mask="url(#${key}FanFade)"><image href="assets/fan-rotor.png" x="18" y="18" width="184" height="184"/></g>`;
+ // Fixed circular boundary, centered on the same (110,110) rotation pivot.
+ return `<defs><radialGradient id="${key}FanMask" gradientUnits="userSpaceOnUse" cx="110" cy="110" r="92"><stop offset="0" stop-color="white" stop-opacity=".18"/><stop offset=".4" stop-color="white" stop-opacity=".4"/><stop offset=".85" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity=".4"/></radialGradient><mask id="${key}FanFade" maskUnits="userSpaceOnUse" x="0" y="0" width="220" height="220"><rect width="220" height="220" fill="url(#${key}FanMask)"/></mask><clipPath id="${key}FanCircle" clipPathUnits="userSpaceOnUse"><circle cx="110" cy="110" r="73"/></clipPath></defs><g clip-path="url(#${key}FanCircle)" mask="url(#${key}FanFade)"><g class="fan-rotor" id="${key}FanRotor"><image href="assets/fan-rotor.png" x="18" y="18" width="184" height="184"/></g></g>`;
 }
 for(const key of metrics){
  const el=document.querySelector(`[data-metric="${key}"] .dial`);
@@ -549,13 +550,16 @@ function showWindowOptions(data){
  const controls=['windowMonitor','windowFullscreen','windowTopmost','applyWindow'];
  for(const id of controls)$(id).disabled=!data.supported;
  $('windowMonitor').replaceChildren(...data.monitors.map(m=>new Option(m.label,m.id)));
- const selected=data.settings.monitor;
- if(selected&&!data.monitors.some(m=>m.id===selected))$('windowMonitor').add(new Option(selected+' (nicht angeschlossen)',selected));
+ const saved=data.settings.monitor;
+ const monitor=data.monitors.find(m=>m.id===saved||m.device===saved);
+ const selected=monitor?.id||saved;
+ if(saved&&!monitor)$('windowMonitor').add(new Option('Gespeicherter Bildschirm (nicht verfügbar)',saved));
  $('windowMonitor').value=selected||data.effective_monitor||data.monitors[0]?.id||'';
  $('windowFullscreen').checked=data.settings.fullscreen;$('windowTopmost').checked=data.settings.always_on_top;
  $('windowHint').textContent=!data.supported?'Fensteroptionen sind im eigenen HUD-Fenster verfügbar. Mit START-OHNE-KONSOLE.vbs starten.':
   data.error?'Fenstersteuerung: '+data.error:
   selected&&data.effective_monitor&&selected!==data.effective_monitor?'Gewählter Bildschirm fehlt. Vorübergehend auf dem Hauptbildschirm.':
+  monitor&&saved!==monitor.id?'Bitte den gewünschten Bildschirm prüfen und „Fenster übernehmen“ drücken. Dadurch wird seine Gerätekennung gespeichert.':
   'Mit „Fenster übernehmen“ dauerhaft speichern. F: Vollbild wechseln · Esc: Fenstermodus. Bleibt oben, ohne den Tastaturfokus zu übernehmen.';
  $('fullscreenButton').textContent=data.supported&&data.settings.fullscreen?'Vollbild verlassen':'Vollbild starten';
 }

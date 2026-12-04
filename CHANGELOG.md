@@ -1,7 +1,19 @@
 # Änderungen
 
-## Noch nicht veröffentlicht
+## v1.4.0 · 04.12.2026
 
+- Das HUD verwendet die Windows-Gerätekennung des Zielmonitors. Wechselnde
+  Anzeigenummern ändern die Zuordnung nicht mehr.
+- Verschiebt Windows das HUD beim Aufwachen auf einen anderen Monitor, kehrt es
+  automatisch zum gewählten Display zurück. Dabei bleibt die Vollbildeinstellung
+  gespeichert.
+- Vorhandene Zuordnungen anhand der Anzeigenummer einmal im Setup prüfen und
+  über „Fenster übernehmen“ auf die Gerätekennung umstellen.
+- Animierte Vorschau und statisches Beispielbild mit simulierten Lüfterdrehzahlen
+  und Prozessgruppen aktualisiert.
+
+- Rotorbild zentriert und durch eine gleichmäßig runde Variante ersetzt;
+  feste kreisförmige Begrenzung um die Drehachse verhindert eine eiernde Außenkante.
 - Transparente Cyan-Rotoren hinter CPU/GPU mit echten RPM-Werten, sanfter
   Geschwindigkeitsanpassung und Sensor-Auswahl. Ohne Messwert keine erfundene Bewegung.
 - CPU- und GPU-Rotoren separat schaltbar; Sichtbarkeit und Animationstempo einstellbar.

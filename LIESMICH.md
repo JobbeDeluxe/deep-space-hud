@@ -32,8 +32,11 @@ wird die bestehende Instanz verwendet. Startfehler stehen in `launch.log` oder
 gestartet werden. Für START.cmd gilt weiterhin: Konsole offen lassen,
 **Strg+C** beendet den Server und das eigene HUD-Fenster.
 
-Ist der gespeicherte Bildschirm nicht angeschlossen, nutzt das HUD vorübergehend
-den Hauptbildschirm. Nach Wiederanschluss kehrt es zum gewählten Bildschirm zurück.
+Das HUD speichert die Gerätekennung des gewählten Bildschirms. Fehlt er
+vorübergehend, nutzt das HUD den Hauptbildschirm. Sobald Windows den Zielmonitor
+wieder erkennt, kehrt das HUD dorthin zurück. Nach einem Update von v1.3.1 oder
+älter den gewünschten Bildschirm unter **S → HUD-Fenster** einmal auswählen und
+**Fenster übernehmen** drücken.
 „Immer im Vordergrund“ hält das HUD über normalen Desktop-Fenstern, ohne laufend
 den Tastaturfokus umzuschalten. Exklusives Spiele-Vollbild oder Windows-
 Sicherheitsbildschirme können darüber liegen.

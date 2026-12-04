@@ -164,7 +164,7 @@ Hotfix v1.3.1 — 14.11.2026, Windows / Chrome / Python unittest
 - Windows-ZIP mit allen Quelldateien einschließlich instance.py und neuen Tests
   abgeglichen; Archivintegrität und SHA-256 geprüft.
 
-Lüfter und Prozessübersicht — 19.11.2026, noch nicht veröffentlicht
+Lüfter und Prozessübersicht — 19.11.2026, Vorabstand zu v1.4.0
 - 17 bestehende und 7 neue Python-Tests bestanden: Lüfter-RPM, echter Nullwert,
   fehlende Sensoren, GPU-Auswahl, CPU-Zuordnung, Cacheablauf und Snapshot-Kopien;
   Prozessgruppen, Gesamtsystem-Prozentwerte, PID-Wiederverwendung, Prozessende,
@@ -187,3 +187,14 @@ Lüfter und Prozessübersicht — 19.11.2026, noch nicht veröffentlicht
   Rahmen oben auf y=108 erweitert. Rang 1–3 bleiben ungedimmt und frei lesbar.
 - Lüftertempo deutlich erhöht: bei 2.400 RPM etwa 654 Grad/s auf 1×,
   831 Grad/s auf 2× und 892 Grad/s auf 4×. Null-/Fehlwerte und Pause geprüft.
+
+v1.4.0 — 04.12.2026, Windows / Chrome / Python unittest
+- 25 Python-Tests bestanden. Der neue Test deckt das Verschieben des Fensters
+  ohne geänderte Monitorliste, den Ausfall des Panels, die Rückkehr mit
+  vertauschten Anzeigenummern und die erhaltene Vollbildeinstellung ab.
+- Laufendes Chrome-HUD unter Windows auf den Hauptbildschirm verschoben: Rückkehr
+  auf das ausgewählte 1024×600-Panel im Vollbild nach rund einer halben Sekunde.
+  Ein vollständiger Stromsparzyklus wurde dabei nicht durchgeführt.
+- Chrome: Die alte Anzeigenummer lässt sich über „Fenster übernehmen“ auf die
+  Gerätekennung umstellen. Die Demo zeigt beide Rotoren und fünf Prozessgruppen.
+- Die neue 16-Sekunden-Vorschau enthält ausschließlich simulierte Werte.

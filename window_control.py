@@ -33,7 +33,7 @@ def validate_settings(value):
 
 def select_monitor(monitors, selected, current=None):
     return (next((m for m in monitors if m['id'] == selected), None)
-            or next((m for m in monitors if not selected and m['id'] == current), None)
+            or next((m for m in monitors if m.get('device', m['id']) == (selected or current)), None)
             or next((m for m in monitors if m['primary']), None)
             or (monitors[0] if monitors else None))
 
@@ -47,10 +47,15 @@ class Win32:
         class MonitorInfo(ctypes.Structure):
             _fields_ = [('size', W.DWORD), ('rect', W.RECT), ('work', W.RECT),
                         ('flags', W.DWORD), ('device', W.WCHAR * 32)]
+        class DisplayDevice(ctypes.Structure):
+            _fields_ = [('size', W.DWORD), ('name', W.WCHAR * 32), ('label', W.WCHAR * 128),
+                        ('flags', W.DWORD), ('id', W.WCHAR * 128), ('key', W.WCHAR * 128)]
         self.MonitorInfo = MonitorInfo
+        self.DisplayDevice = DisplayDevice
         signatures = {
             'EnumWindows': ([self.enum_proc, W.LPARAM], W.BOOL),
             'EnumDisplayMonitors': ([W.HDC, ctypes.POINTER(W.RECT), self.monitor_proc, W.LPARAM], W.BOOL),
+            'EnumDisplayDevicesW': ([W.LPCWSTR, W.DWORD, ctypes.POINTER(DisplayDevice), W.DWORD], W.BOOL),
             'GetMonitorInfoW': ([W.HANDLE, ctypes.POINTER(MonitorInfo)], W.BOOL),
             'MonitorFromWindow': ([W.HWND, W.DWORD], W.HANDLE),
             'GetWindowThreadProcessId': ([W.HWND, ctypes.POINTER(W.DWORD)], W.DWORD),
@@ -74,6 +79,18 @@ class Win32:
         fn.argtypes = [W.HANDLE]; fn.restype = W.HANDLE
         fn(W.HANDLE(-4))
 
+    def monitor_id(self, device):
+        display = self.DisplayDevice()
+        index = 0
+        while True:
+            display.size = ctypes.sizeof(display)
+            # EDD_GET_DEVICE_INTERFACE_NAME returns the monitor's device path.
+            if not self.u.EnumDisplayDevicesW(device, index, ctypes.byref(display), 1):
+                return device
+            if display.flags & 1 and display.id:  # DISPLAY_DEVICE_ACTIVE
+                return display.id.lower()
+            index += 1
+
     def monitors(self):
         self.dpi()
         result = []
@@ -83,13 +100,14 @@ class Win32:
             if self.u.GetMonitorInfoW(handle, ctypes.byref(info)):
                 r, w = info.rect, info.work
                 number = info.device.replace('\\\\.\\DISPLAY', '')
-                result.append({'id': info.device, 'label': f'Bildschirm {number} · {r.right-r.left} × {r.bottom-r.top}' + (' · Hauptbildschirm' if info.flags & 1 else ''),
+                result.append({'id': self.monitor_id(info.device), 'device': info.device,
+                               'label': f'Anzeige {number} · {r.right-r.left} × {r.bottom-r.top}' + (' · Hauptbildschirm' if info.flags & 1 else ''),
                                'primary': bool(info.flags & 1), 'rect': [r.left, r.top, r.right, r.bottom],
                                'work': [w.left, w.top, w.right, w.bottom]})
             return True
         if not self.u.EnumDisplayMonitors(None, None, visit, 0):
             raise ctypes.WinError(ctypes.get_last_error())
-        return sorted(result, key=lambda m: m['id'])
+        return sorted(result, key=lambda m: m['device'])
 
     def windows(self, profile):
         # An exact user-data-dir identifies the dedicated browser process.
@@ -125,13 +143,16 @@ class Win32:
             raise ctypes.WinError(ctypes.get_last_error())
         return [rect.left, rect.top, rect.right, rect.bottom]
 
+    def is_minimized(self, hwnd):
+        return bool(self.u.IsIconic(hwnd))
+
     def apply(self, hwnd, monitor, options, original):
         self.dpi()
         fullscreen = self.is_fullscreen(hwnd)
-        if self.u.IsIconic(hwnd) or (self.u.IsZoomed(hwnd) and not fullscreen):
+        if self.is_minimized(hwnd) or (self.u.IsZoomed(hwnd) and not fullscreen):
             # SW_SHOWNOACTIVATE restores without stealing keyboard focus.
             self.u.ShowWindow(hwnd, 4)
-        if fullscreen and (not options['fullscreen'] or self.current_monitor(hwnd) != monitor['id']):
+        if fullscreen and (not options['fullscreen'] or self.current_monitor(hwnd) != monitor['device']):
             self._fullscreen(hwnd, False)
             fullscreen = False
         if not fullscreen:
@@ -259,26 +280,38 @@ class WindowController:
         monitors = self.api.monitors()
         windows = self.api.windows(self.profile)
         with self.lock:
+            topology_changed = monitors != self.monitor_list
             self.monitor_list = monitors
             self.handles = {h: state for h, state in self.handles.items() if h in windows}
             self.applied = {h: state for h, state in self.applied.items() if h in windows}
+            self.effective = None
             for hwnd in windows:
                 if hwnd not in self.handles:
                     self.handles[hwnd] = {'style': self.api.u.GetWindowLongW(hwnd, -16)}
-                selected = select_monitor(monitors, self.settings['monitor'], self.api.current_monitor(hwnd))
+                current = self.api.current_monitor(hwnd)
+                selected = select_monitor(monitors, self.settings['monitor'], current)
                 if not selected:
                     continue
+                device = selected.get('device', selected['id'])
                 if not self.settings['monitor']:
                     options = {**self.settings, 'monitor': selected['id']}
                     self._save(options); self.settings = options
-                # A manual browser F11 change is also remembered for next start.
-                if hwnd in self.applied:
+                configured = self.settings['monitor'] in (selected['id'], device)
+                signature = (tuple(self.settings.items()), selected['id'], device,
+                             tuple(selected['rect']), tuple(selected['work']))
+                needs_apply = self.applied.get(hwnd) != signature
+                if not needs_apply and not self.api.is_minimized(hwnd):
                     actual = self.api.is_fullscreen(hwnd)
-                    if actual != self.settings['fullscreen']:
+                    if (actual != self.settings['fullscreen'] and configured
+                            and current == device and not topology_changed):
+                        # Remember F11 on the intended screen, away from a display change.
                         options = {**self.settings, 'fullscreen': actual}
                         self._save(options); self.settings = options
-                signature = (tuple(self.settings.items()), tuple(selected['rect']), tuple(selected['work']))
-                if self.applied.get(hwnd) != signature:
+                        signature = (tuple(options.items()), *signature[1:])
+                        self.applied[hwnd] = signature
+                    needs_apply = (current != device or actual != self.settings['fullscreen']
+                                   or (actual and self.api.rect(hwnd) != selected['rect']))
+                if needs_apply:
                     self.api.apply(hwnd, selected, self.settings, self.handles[hwnd])
                     self.applied[hwnd] = signature
                 self.effective = selected['id']

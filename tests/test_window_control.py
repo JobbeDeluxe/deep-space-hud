@@ -72,7 +72,9 @@ class WindowTests(unittest.TestCase):
             api.windows.return_value = [123]
             api.current_monitor.return_value = 'hdmi'
             api.u.GetWindowLongW.return_value = 0x16CF0000
+            api.is_minimized.return_value = False
             api.is_fullscreen.return_value = True
+            api.rect.return_value = MONITORS[1]['rect']
             path = Path(directory) / 'window-settings.json'
             controller = WindowController(path, 'private-profile', api=api)
             controller._tick()
@@ -93,6 +95,53 @@ class WindowTests(unittest.TestCase):
             api.monitors.return_value = MONITORS
             controller._tick()
             self.assertEqual(controller.snapshot()['effective_monitor'], 'hdmi')
+
+    def test_device_number_changes_and_window_drift_preserve_monitor_and_fullscreen(self):
+        main, panel = [{**m, 'device': f'display{i}'} for i, m in enumerate(MONITORS, 1)]
+        api = Mock()
+        api.monitors.return_value = [main, panel]
+        api.windows.return_value = [123]
+        api.is_minimized.return_value = False
+        api.current_monitor.return_value = panel['device']
+        api.is_fullscreen.return_value = True
+        api.rect.return_value = panel['rect']
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'window-settings.json'
+            controller = WindowController(path, 'private-profile', api=api)
+            controller._tick()
+            controller._tick()
+            api.apply.assert_called_once()
+
+            # Windows moves the window before the monitor list reflects any change.
+            api.current_monitor.return_value = main['device']
+            api.is_fullscreen.return_value = False
+            controller._tick()
+            self.assertEqual(api.apply.call_args.args[1], panel)
+            self.assertTrue(api.apply.call_args.args[2]['fullscreen'])
+            self.assertEqual(api.apply.call_count, 2)
+
+            # The panel disappears, then returns with a different display number.
+            api.monitors.return_value = [main]
+            controller._tick()
+            self.assertEqual(controller.snapshot()['effective_monitor'], 'main')
+            self.assertEqual(api.apply.call_args.args[1], main)
+            api.monitors.return_value = [{**main, 'device': 'display2'}, {**panel, 'device': 'display1'}]
+            api.current_monitor.return_value = 'display2'
+            controller._tick()
+            self.assertEqual(api.apply.call_args.args[1]['device'], 'display1')
+            self.assertEqual(json.loads(path.read_text())['monitor'], 'hdmi')
+
+            api.current_monitor.return_value = 'display1'
+            api.is_fullscreen.return_value = True
+            api.rect.return_value = panel['rect']
+            controller._tick()
+            self.assertEqual(api.apply.call_count, 4)
+            # F11 still works on the intended screen after the topology settles.
+            api.is_fullscreen.return_value = False
+            controller._tick()
+            self.assertFalse(json.loads(path.read_text())['fullscreen'])
+            self.assertEqual(api.apply.call_count, 4)
 
     def test_failed_save_does_not_apply_and_close_revalidates_ownership(self):
         with tempfile.TemporaryDirectory() as directory:
